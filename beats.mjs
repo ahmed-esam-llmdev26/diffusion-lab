@@ -40,9 +40,17 @@ for (const c of cfg) {
       if (dots[n]) dots[n].click();
     }, i);
     await new Promise((r) => setTimeout(r, 500));
+    if (c.scroll) {
+      await page.evaluate((y) => window.scrollBy(0, y), c.scroll);
+      await new Promise((r) => setTimeout(r, 350));
+    }
     const out = c.prefix + '-' + (i + 1) + '.png';
-    const el = await page.$('.stepper');
-    await el.screenshot({ path: out });
+    if (c.viewport) {
+      await page.screenshot({ path: out });
+    } else {
+      const el = await page.$('.stepper');
+      await el.screenshot({ path: out });
+    }
     const info = await page.evaluate(() => ({ overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
     console.log(JSON.stringify({ beat: i + 1, out, overflow: info.overflow }));
   }

@@ -49,6 +49,7 @@ export default function ForwardStepper() {
   const [mode, setMode] = useState<Mode>('closed');
   const [schedName, setSchedName] = useState<ScheduleName>('linear');
   const [breakKind, setBreakKind] = useState<'closed-abar' | 'beta-index'>('beta-index');
+  const [open, setOpen] = useState(false);
 
   const sched = useMemo(() => makeSchedule(schedName, { T }), [schedName]);
   const x0 = useMemo(() => brightImage(N), []);
@@ -325,7 +326,7 @@ export default function ForwardStepper() {
         </div>
       </div>
 
-      <div className="stp-controls">
+      <div className="stp-controls" id="stp-controls" data-open={open ? '1' : '0'}>
         <div className="stp-ctl">
           <span className="stp-lbl">t</span>
           <button className="btn ghost sm" onClick={() => setT(Math.max(1, tt - 1))}>−1</button>
@@ -348,6 +349,13 @@ export default function ForwardStepper() {
         </div>
       </div>
 
+      <button className="stp-summary" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <span className="stp-sum-line">
+          t = <b>{tt}</b> · seed <b>{seed}</b> · {mode === 'closed' ? 'closed form' : 'step by step'} · {schedName}
+        </span>
+        <span className="stp-sum-toggle">{open ? 'hide controls' : 'controls'}</span>
+      </button>
+
       {mode === 'recursive' && STEPS[beat].id !== 'recursion' && STEPS[beat].id !== 'break' ? (
         <div className="stp-mode-note">
           Path is set to <b>step by step</b>: the numbers above are the single-step version, and step {STEPS.length - 1} below compares the two
@@ -356,6 +364,12 @@ export default function ForwardStepper() {
       ) : null}
 
       <div className="stp-body">{body()}</div>
+
+      <div className="stp-bottom">
+        <button className="btn ghost sm" onClick={prev} disabled={beat === 0}>← Back</button>
+        <span className="stp-bottom-count">step {beat + 1} / {STEPS.length}</span>
+        <button className="btn sm" onClick={next} disabled={beat === STEPS.length - 1}>Next →</button>
+      </div>
     </div>
   );
 }
