@@ -1,0 +1,14 @@
+[
+  {
+    "route": "/learn/conditioning",
+    "w": 390,
+    "h": 844,
+    "mode": "viewport",
+    "mobile": true,
+    "beats": [
+      4
+    ],
+    "prefix": "/downloads/g-cond-phone",
+    "waitMs": 34000
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {
+    "route": "/learn/conditioning",
+    "w": 1440,
+    "h": 1100,
+    "mode": "element",
+    "beats": [
+      4
+    ],
+    "prefix": "/downloads/g-cond-desktop",
+    "waitMs": 34000
+  }
+]
