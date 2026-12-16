@@ -6,6 +6,7 @@ import { TensorCanvas } from '../components/ImagePicker';
 import { Quiz, type Question } from '../components/Quiz';
 import { LineChart } from '../components/Plot';
 import { forwardSample, forwardStep, makeSchedule, type ScheduleName } from '../lib/ddpm';
+import ForwardStepper from '../components/ForwardStepper';
 import { brightImage, fmt } from '../lib/img';
 import { RNG } from '../lib/rng';
 
@@ -41,30 +42,11 @@ export default function ForwardSection() {
     <Lab num="C" kicker="Course section C · slides 21–36" title="The forward process and its schedule"
       lede="How the image dissolves: one Gaussian step, the closed-form shortcut, what β and ᾱ do, and where denoising gets hard.">
 
-      <Section title="1 · One forward step" tag="slides 21–22">
-        <div className="grid g2">
-          <Panel>
-            <Equation tex="q(x_t \mid x_{t-1}) = \mathcal{N}\!\left(\sqrt{1-\beta_t}\,x_{t-1},\ \beta_t I\right)" />
-            <Equation tex="x_t = \sqrt{\alpha_t}\,x_{t-1} + \sqrt{1-\alpha_t}\,\varepsilon,\qquad \alpha_t = 1-\beta_t" />
-            <div className="grid g2" style={{ marginTop: 8 }}>
-              <Stat label="β_t (variance added)" value={fmt(sched.beta[Math.max(0, t - 1)], 5)} tone="a" />
-              <Stat label="√α_t (signal kept)" value={fmt(Math.sqrt(sched.alpha[Math.max(0, t - 1)]), 4)} tone="c" />
-            </div>
-            <div className="small muted" style={{ marginTop: 8 }}>Every step is the same operation with a different β. Nothing here is learned.</div>
-          </Panel>
-          <Panel title="Watch it dissolve" tag="slider">
-            <Slider label={`t = ${t}`} min={0} max={T - 1} value={t} onChange={setT} />
-            <div className="grid g2" style={{ marginTop: 8, gap: 12 }}>
-              <div style={{ minWidth: 0 }}>
-                <TensorCanvas data={x0} w={32} h={32} scale={5} />
-                <div className="small mono muted" style={{ marginTop: 4 }}>x₀ · original</div>
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <TensorCanvas data={view(closed)} w={32} h={32} scale={5} />
-                <div className="small mono muted" style={{ marginTop: 4 }}>x_t · t = {t}</div>
-              </div>
-            </div>
-          </Panel>
+      <Section title="1 · Step through one forward step" tag="slides 21–22 — click Next">
+        <ForwardStepper />
+        <div className="small muted" style={{ marginTop: 8 }}>
+          Eight beats in the order you teach them: the image and t, the schedule at that t, the two weights, the noise, each weighted part, the
+          sum, then the same result reached the long way and the two ways students break it.
         </div>
       </Section>
 

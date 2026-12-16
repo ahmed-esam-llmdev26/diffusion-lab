@@ -1,0 +1,4 @@
+[
+  { "route": "/learn/forward", "w": 1440, "h": 1000, "beats": 8, "prefix": "/downloads/tmp-beatd" },
+  { "route": "/learn/forward", "w": 390, "h": 844, "mobile": true, "beats": 8, "prefix": "/downloads/tmp-beatp" }
+]
