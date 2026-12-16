@@ -8,6 +8,7 @@ import NoiseSection from './labs/NoiseSection';
 import ForwardSection from './labs/ForwardSection';
 import TrainingSection from './labs/TrainingSection';
 import ArchitectureSection from './labs/ArchitectureSection';
+import SamplingSection from './labs/SamplingSection';
 import Tensors from './labs/Tensors';
 import GaussianNoise from './labs/GaussianNoise';
 import ForwardDiffusion from './labs/ForwardDiffusion';
@@ -38,6 +39,7 @@ const ROUTES: Record<string, { title: string; el: React.ReactNode }> = {
   '/learn/forward': { title: 'C · Forward process & schedules', el: <ForwardSection /> },
   '/learn/training': { title: 'D · Posterior & training', el: <TrainingSection /> },
   '/learn/architecture': { title: 'E · Architecture', el: <ArchitectureSection /> },
+  '/learn/sampling': { title: 'F · Sampling', el: <SamplingSection /> },
   '/labs/tensors': { title: 'Image & Tensor Explorer', el: <Tensors /> },
   '/labs/gaussian-noise': { title: 'Gaussian Noise Lab', el: <GaussianNoise /> },
   '/labs/forward-diffusion': { title: 'Forward Diffusion Playground', el: <ForwardDiffusion /> },

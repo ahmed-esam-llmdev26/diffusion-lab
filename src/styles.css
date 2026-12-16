@@ -370,3 +370,16 @@ html[dir="rtl"] .code pre,html[dir="rtl"] .mono,html[dir="rtl"] .kv dd{direction
 html[dir="rtl"] .code pre{text-align:left}
 html[dir="rtl"] .kv dd{text-align:left}
 @media print{.sidebar,.topbar{display:none}}
+
+/* sampling step-through extras (section F) */
+.ssp-film{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
+.ssp-film>div{flex:0 0 auto}
+.ssp-tbl{width:100%;border-collapse:collapse;font-size:12.6px}
+.ssp-tbl th,.ssp-tbl td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+.ssp-tbl th{font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.ssp-tbl td.num{font-family:var(--mono);text-align:right;white-space:nowrap}
+@media(max-width:640px){
+  .ssp-tbl{font-size:11.6px}
+  .ssp-tbl th,.ssp-tbl td{padding:6px 6px}
+  .ssp-film{gap:8px}
+}
