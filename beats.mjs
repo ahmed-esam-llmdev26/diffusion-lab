@@ -24,7 +24,7 @@ for (const c of cfg) {
   page.on('pageerror', (e) => console.log('pageerror:', String(e).slice(0, 300)));
   page.on('console', (m) => { if (m.type() === 'error') console.log('console-error:', m.text().slice(0, 300)); });
   await page.setViewport({ width: c.w, height: c.h, deviceScaleFactor: 1, isMobile: !!c.mobile, hasTouch: !!c.mobile });
-  await page.goto('http://localhost:8094/#' + c.route, { waitUntil: 'networkidle0', timeout: 30000 });
+  await page.goto((c.base || 'http://localhost:8094') + '/#' + c.route, { waitUntil: 'networkidle0', timeout: 45000 });
   await new Promise((r) => setTimeout(r, 1500));
   const ok = await page.evaluate(() => !!document.querySelector('.stepper'));
   console.log('stepper present:', ok, 'route', c.route);

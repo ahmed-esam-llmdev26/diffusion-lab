@@ -72,25 +72,28 @@ export default function ForwardStepper() {
     return x;
   }, [x0, seed, tt, sched]);
 
-  // the two ways a student breaks it
-  const broken = useMemo(() => {
-    if (breakKind === 'closed-abar') {
-      const a = Math.sqrt(abPrev), b = Math.sqrt(1 - abPrev);
-      return Float64Array.from(x0, (v, i) => a * v + b * eps[i]);
-    }
+  // both ways a student breaks it, each measured against the same draws done right
+  const breaks = useMemo(() => {
     const r = new RNG(seed + 1000);
-    let x = Float64Array.from(x0);
+    let good = Float64Array.from(x0);
+    let bad = Float64Array.from(x0);
     for (let s = 1; s <= tt; s++) {
       const e = r.normal(N * N);
       const idx = Math.min(T - 1, s + 1); // beta and alpha taken one step too far
+      good = forwardStep(good, e, s, sched);
       const a = Math.sqrt(sched.alpha[idx]);
       const b = Math.sqrt(1 - sched.alpha[idx]);
       const y = new Float64Array(N * N);
-      for (let i = 0; i < y.length; i++) y[i] = a * x[i] + b * e[i];
-      x = y;
+      for (let i = 0; i < y.length; i++) y[i] = a * bad[i] + b * e[i];
+      bad = y;
     }
-    return x;
-  }, [breakKind, x0, eps, seed, tt, sched, abPrev]);
+    const a2 = Math.sqrt(abPrev), b2 = Math.sqrt(1 - abPrev);
+    const bad2 = Float64Array.from(x0, (v, i) => a2 * v + b2 * eps[i]);
+    return {
+      rec: { base: good, img: bad, diff: maxAbsDiff(good, bad), share: 1 - sched.alphaBar[Math.min(T - 1, tt + 1)] },
+      abar: { base: closed, img: bad2, diff: maxAbsDiff(closed, bad2), share: 1 - abPrev },
+    };
+  }, [x0, eps, closed, seed, tt, sched, abPrev]);
 
   const epsStat = useMemo(() => stats(eps), [eps]);
   const closedStat = useMemo(() => stats(closed), [closed]);
@@ -113,11 +116,27 @@ export default function ForwardStepper() {
           <>
             <div className="stp-row">
               {image(x0, 'x₀ — the clean image, 32×32, values 0 to 1', 6)}
-              <div className="stp-nums">
-                <Stat label="timestep t" value={String(tt)} hint={`the schedule has ${T} of them`} />
-                <Stat label="schedule" value={schedName} tone="c" hint="β_t for every t" />
-                <Stat label="noise seed" value={String(seed)} tone="a" hint={locked ? 'locked' : 'changes on redraw'} />
+              <div className="stp-ask">
+                <div className="stp-ask-q">What is chosen by hand here, and what is read from the schedule?</div>
+                <div className="stp-ask-grid">
+                  <div>
+                    <div className="stp-k">chosen by hand</div>
+                    <div className="small">the clean image x₀ · the timestep t · the noise seed</div>
+                  </div>
+                  <div>
+                    <div className="stp-k">read from the schedule</div>
+                    <div className="small">β_t · α_t = 1 − β_t · ᾱ_t · then the two weights √ᾱ_t and √(1 − ᾱ_t)</div>
+                  </div>
+                </div>
+                <div className="small muted" style={{ marginTop: 8 }}>
+                  That is the entire input. Nothing else is a free choice, and nothing here is learned.
+                </div>
               </div>
+            </div>
+            <div className="stp-nums wide">
+              <Stat label="timestep t" value={String(tt)} hint={`the schedule has ${T} of them`} />
+              <Stat label="schedule" value={schedName} tone="c" hint="β_t for every t" />
+              <Stat label="noise seed" value={String(seed)} tone="a" hint={locked ? 'locked while t moves' : 'changes on redraw'} />
             </div>
             <p className="stp-say">
               This is the whole input to the forward process: one clean image and one timestep. Nothing else is chosen by hand — every number
@@ -218,9 +237,11 @@ export default function ForwardStepper() {
             </div>
             <Equation tex="x_t = \sqrt{\bar\alpha_t}\,x_0 + \sqrt{1-\bar\alpha_t}\,\varepsilon" />
             <p className="stp-say">
-              One addition and that is the whole forward process at this t: {fmt((1 - ab) * 100, 1)}% of the variance is noise, so the shapes
-              are still there but the edges have gone soft. Change t with the slider above and this same tensor is recomputed — the seed is
-              locked, so the only thing that moved is the schedule.
+              One addition and that is the whole forward process at this t: {fmt((1 - ab) * 100, 1)}% of the variance is noise. Look at the
+              picture rather than the equation — the disc is still in there, but what the eye actually sees is the noise. That is the honest
+              reading of a 32×32 image at this t, and it is why the network is handed the whole tensor and not a thumbnail of it: the structure
+              it has to recover is present in the numbers, not in what survives for the eye. Change t with the slider above and this same tensor
+              is recomputed — the seed is locked, so the only thing that moved is the schedule.
             </p>
           </>
         );
@@ -245,33 +266,44 @@ export default function ForwardStepper() {
           </>
         );
 
-      default:
+      default: {
+        const pick = breakKind === 'beta-index' ? breaks.rec : breaks.abar;
         return (
           <>
-            <Seg label="which mistake" value={breakKind} onChange={(v) => setBreakKind(v as typeof breakKind)} options={[
+            <Seg label="which mistake to show" value={breakKind} onChange={(v) => setBreakKind(v as typeof breakKind)} options={[
               { v: 'beta-index', l: 'recursion with the wrong β index' },
               { v: 'closed-abar', l: 'closed form with ᾱ_t₋₁' },
             ]} />
             <div className="stp-row three">
-              {image(closed, 'correct', 5)}
-              {image(broken, breakKind === 'beta-index' ? 'β and α taken one step too far' : 'ᾱ_t₋₁ used where ᾱ_t belongs', 5)}
+              {image(pick.base, breakKind === 'beta-index' ? 'correct recursion, the same 400 draws' : 'correct closed form, the same ε', 5)}
+              {image(pick.img, breakKind === 'beta-index' ? 'β and α taken one step too far' : 'ᾱ_t₋₁ used where ᾱ_t belongs', 5)}
             </div>
             <div className="stp-nums wide">
-              <Stat label="largest pixel difference" value={fmt(maxAbsDiff(closed, broken), 3)} tone="a" />
+              <Stat label="this mistake: largest pixel difference" value={fmt(pick.diff, 3)} tone="a" hint="both sides use the same noise" />
               <Stat label="correct noise share" value={`${fmt((1 - ab) * 100, 1)}%`} tone="c" />
-              <Stat label="broken noise share" value={breakKind === 'closed-abar' ? `${fmt((1 - abPrev) * 100, 1)}%` : `${fmt((1 - sched.alphaBar[Math.min(T - 1, tt + 1)]) * 100, 1)}%`} tone="a" />
+              <Stat label="broken noise share" value={`${fmt(pick.share * 100, 1)}%`} tone="a" />
+            </div>
+            <div className="stp-two">
+              <div><span className="stp-k">wrong β index in the recursion</span><span className="mono" style={{ color: 'var(--amber)' }}>{fmt(breaks.rec.diff, 3)}</span></div>
+              <div><span className="stp-k">ᾱ_t₋₁ in the closed form</span><span className="mono" style={{ color: 'var(--amber)' }}>{fmt(breaks.abar.diff, 3)}</span></div>
             </div>
             <p className="stp-say">
+              Two separate measurements, each with the same noise on both sides, so each number is the mistake and nothing else. Both are small
+              here, because at this schedule a single β is about 0.008: the off-by-one is a real error but it does not wreck the picture, which is
+              exactly why it survives a smoke test. The recursion one is the larger of the two because it is applied {tt} times.
+            </p>
+            <p className="stp-say">
               {breakKind === 'beta-index'
-                ? `Off by one in the recursion, and the image drifts: each step removes slightly the wrong amount of signal, and the error compounds over ${tt} steps instead of staying put. In code this is an index written as t + 1 where t belongs, or a loop that runs to t inclusive when it should stop at t - 1.`
-                : `Using ᾱ_t₋₁ in the closed form is a smaller error than the recursion one, because it is a single step: the image is slightly too clean. That is exactly the kind of mistake that survives a smoke test and shows up as "the model seems a bit off" three weeks later.`}
+                ? `In code this is an index written as t + 1 where t belongs, or a loop that runs to t inclusive when it should stop at t - 1. Each step then removes slightly the wrong amount of signal.`
+                : `In code this is the closed form reading alpha_bar[t - 1] instead of alpha_bar[t], or a schedule array built one element short so the last entry is off by one.`}
             </p>
             <Note kind="honest">
-              Both mistakes are computed here with the real schedule and the real tensors, not described in the abstract. The difference printed
-              above is measured pixel by pixel on the {N}×{N} image.
+              Both numbers are computed here from the real schedule and the real tensors, pixel by pixel on the {N}×{N} image. Nothing in this
+              beat is described in the abstract.
             </Note>
           </>
         );
+      }
     }
   };
 
