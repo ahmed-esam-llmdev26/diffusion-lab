@@ -43,6 +43,18 @@ export default function TrainingSection() {
     points: Array.from({ length: 200 }, (_, k) => { const idx = Math.max(1, Math.round((k / 199) * 999)); return [idx, Math.max(1e-12, S.posteriorVar[idx])] as [number, number]; }),
   }], []);
 
+  const worstShortfall = useMemo(() => {
+    let w = 0, at = 1;
+    for (let k = 1; k < S.T; k++) {
+      const a = S.alphaBar[k];
+      const k0 = (Math.sqrt(S.alphaBarPrev[k]) * S.beta[k]) / (1 - a);
+      const kt = (Math.sqrt(S.alpha[k]) * (1 - S.alphaBarPrev[k])) / (1 - a);
+      const sh = 1 - k0 - kt;
+      if (sh > w) { w = sh; at = k; }
+    }
+    return { w, at };
+  }, []);
+
   const shortfallCurve = useMemo(() => [{
     name: '1 − (c₀ + c_t)', color: 'var(--amber)',
     points: Array.from({ length: 200 }, (_, k) => {
@@ -102,10 +114,12 @@ export default function TrainingSection() {
             </div>
             <div className="small" style={{ color: 'var(--text-2)', marginTop: 8 }}>
               c₀ + c_t = <span className="mono">{fmt(c0 + ct, 6)}</span>, so the shortfall from 1 is{' '}
-              <span className="mono" style={{ color: 'var(--amber)' }}>{fmt(1 - c0 - ct, 2e-6)}</span> at this t.
-              The weights sum to exactly one only in the small-β limit: the true identity is c₀ + c_t = 1 − O(β_t),
-              and the shortfall is largest in the middle of the schedule. Call it a convex blend <b>up to that term</b> —
-              with β_t ≈ 1e-4…2e-2 the gap is small but it is not zero, and it is the kind of thing worth saying out loud in class.
+              <span className="mono" style={{ color: 'var(--amber)' }}>{fmt(1 - c0 - ct, 6)}</span> at this t.
+              The weights sum to exactly one only in the small-β limit: the true identity is c₀ + c_t = 1 − O(β_t).
+              Call it a convex blend <b>up to that term</b>. On this schedule β_t runs from 1e-4 to 2e-2, the shortfall
+              grows with β_t, and its maximum is{' '}
+              <span className="mono">{fmt(worstShortfall.w, 4)}</span> at t = {worstShortfall.at} — small, but not zero,
+              and worth saying out loud in class.
             </div>
           </Panel>
         </div>
@@ -116,7 +130,7 @@ export default function TrainingSection() {
           <Panel title="How far c₀ + c_t is from 1" tag="the honest correction">
             <LineChart series={shortfallCurve} xLabel="t" height={180} markers={[{ x: i, label: `t=${i}` }]} />
             <div className="small muted" style={{ marginTop: 6 }}>
-              Measured, not assumed: the deficit is O(β_t) and peaks mid-schedule. The posterior mean is a convex blend only in the limit β_t → 0.
+              Measured, not assumed: the deficit is O(β_t), so it tracks the schedule and is largest where β_t is largest. The posterior mean is a convex blend only in the limit β_t → 0.
             </div>
           </Panel>
         </div>
