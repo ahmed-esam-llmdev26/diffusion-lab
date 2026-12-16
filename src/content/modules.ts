@@ -12,6 +12,7 @@ export interface ModuleMeta {
 
 export const MODULES: ModuleMeta[] = [
   { num: 'A', id: 'foundations', route: '/learn/foundations', title: 'A · Foundations', short: 'A · Foundations', blurb: 'Discriminative vs generative, the four families, why step by step, and the question that created diffusion.', level: 1, group: 'Course', tags: ['course', 'gan', 'vae'] },
+  { num: 'E', id: 'architecture-sec', route: '/learn/architecture', title: 'E · Architecture', short: 'E · Architecture', blurb: 'The U-Net in one picture, down/up sampling, skip connections, and how the timestep gets inside.', level: 2, group: 'Course', tags: ['course', 'unet', 'architecture'] },
   { num: 'D', id: 'training-sec', route: '/learn/training', title: 'D · Posterior & training', short: 'D · Training', blurb: 'The reverse posterior, predicted noise to clean estimate, one real training example, and the simple loss.', level: 2, group: 'Course', tags: ['course', 'posterior', 'training'] },
   { num: 'C', id: 'forward', route: '/learn/forward', title: 'C · Forward process', short: 'C · Forward', blurb: 'One step, the closed-form shortcut, β and ᾱ over time, and where denoising gets hard.', level: 1, group: 'Course', tags: ['course', 'forward', 'schedule'] },
   { num: 'B', id: 'noise', route: '/learn/noise', title: 'B · Noise & representation', short: 'B · Noise', blurb: 'What noise is, why Gaussian, images as tensors, the αx+βε mixture and the symbol primer.', level: 1, group: 'Course', tags: ['course', 'noise', 'mixture'] },

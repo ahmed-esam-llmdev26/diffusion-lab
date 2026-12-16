@@ -43,6 +43,17 @@ export default function TrainingSection() {
     points: Array.from({ length: 200 }, (_, k) => { const idx = Math.max(1, Math.round((k / 199) * 999)); return [idx, Math.max(1e-12, S.posteriorVar[idx])] as [number, number]; }),
   }], []);
 
+  const shortfallCurve = useMemo(() => [{
+    name: '1 − (c₀ + c_t)', color: 'var(--amber)',
+    points: Array.from({ length: 200 }, (_, k) => {
+      const idx = Math.max(1, Math.round((k / 199) * 999));
+      const a = S.alphaBar[idx];
+      const cc0 = (Math.sqrt(S.alphaBarPrev[idx]) * S.beta[idx]) / (1 - a);
+      const cct = (Math.sqrt(S.alpha[idx]) * (1 - S.alphaBarPrev[idx])) / (1 - a);
+      return [idx, Math.max(0, 1 - cc0 - cct)] as [number, number];
+    }),
+  }], []);
+
   const x0 = useMemo(() => brightImage(32), []);
   const xtDemo = useMemo(() => forwardSample(x0, new RNG(9).normal(32 * 32), i, S), [x0, i]);
   const epsDemo = useMemo(() => new RNG(9).normal(32 * 32), []);
@@ -89,12 +100,26 @@ export default function TrainingSection() {
               <Stat label="β̃_t (variance)" value={fmt(S.posteriorVar[i], 6)} tone="g" />
               <Stat label="√β̃_t" value={fmt(Math.sqrt(S.posteriorVar[i]), 5)} tone="a" />
             </div>
-            <div className="small muted" style={{ marginTop: 8 }}>c₀ + c_t = {fmt(c0 + ct, 4)}. The two weights always sum to one: the posterior mean is a convex blend of the clean image and the current state.</div>
+            <div className="small" style={{ color: 'var(--text-2)', marginTop: 8 }}>
+              c₀ + c_t = <span className="mono">{fmt(c0 + ct, 6)}</span>, so the shortfall from 1 is{' '}
+              <span className="mono" style={{ color: 'var(--amber)' }}>{fmt(1 - c0 - ct, 2e-6)}</span> at this t.
+              The weights sum to exactly one only in the small-β limit: the true identity is c₀ + c_t = 1 − O(β_t),
+              and the shortfall is largest in the middle of the schedule. Call it a convex blend <b>up to that term</b> —
+              with β_t ≈ 1e-4…2e-2 the gap is small but it is not zero, and it is the kind of thing worth saying out loud in class.
+            </div>
           </Panel>
         </div>
-        <Panel title="β̃_t across the schedule" tag="log scale">
-          <LineChart series={betaCurve} xLabel="t" height={180} yLog markers={[{ x: i, label: `t=${i}` }]} />
-        </Panel>
+        <div className="grid g2">
+          <Panel title="β̃_t across the schedule" tag="log scale">
+            <LineChart series={betaCurve} xLabel="t" height={180} yLog markers={[{ x: i, label: `t=${i}` }]} />
+          </Panel>
+          <Panel title="How far c₀ + c_t is from 1" tag="the honest correction">
+            <LineChart series={shortfallCurve} xLabel="t" height={180} markers={[{ x: i, label: `t=${i}` }]} />
+            <div className="small muted" style={{ marginTop: 6 }}>
+              Measured, not assumed: the deficit is O(β_t) and peaks mid-schedule. The posterior mean is a convex blend only in the limit β_t → 0.
+            </div>
+          </Panel>
+        </div>
       </Section>
 
       <Section title="2 · From predicted noise to a clean-image estimate" tag="slide 39">
