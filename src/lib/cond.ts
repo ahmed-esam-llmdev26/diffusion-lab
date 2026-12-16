@@ -389,7 +389,7 @@ export const PATCHD = PATCHG * PATCHG; // 16 numbers per patch feature
 
 /** Mean-pool an image to a 4×4 grid, flattened: the "spatial features" a cross-attention layer sees. */
 export function patchFeature(x: ArrayLike<number>, py: number, px: number): Float64Array {
-  const s = N / PATCHG; // 4
+  const s = 16 / PATCHG; // 4 pixels per patch cell
   const v = new Float64Array(PATCHD);
   let k = 0;
   for (let y = 0; y < 4; y++) {
@@ -435,13 +435,21 @@ export function prototypeAttention(x: ArrayLike<number>, protos: Float64Array[])
   const rowSums: number[] = [];
   for (let i = 0; i < q.length; i++) {
     const scores = k.map((grid) => {
-      let s = 0;
+      // score a class by its single best-matching patch: cos(q, k) maximised over that class's patches
+      let best = -Infinity;
       for (const kp of grid) {
         let dotp = 0;
-        for (let j = 0; j < d; j++) dotp += q[i][j] * kp[j];
-        s += dotp;
+        let nq = 0;
+        let nk = 0;
+        for (let j = 0; j < d; j++) {
+          dotp += q[i][j] * kp[j];
+          nq += q[i][j] * q[i][j];
+          nk += kp[j] * kp[j];
+        }
+        const cos = dotp / (Math.sqrt(nq * nk) + 1e-9);
+        if (cos > best) best = cos;
       }
-      return s / grid.length / Math.sqrt(d); // mean similarity over the prototype's patches
+      return best * 4; // a temperature so the softmax is not flat
     });
     const w = softmax(scores);
     rows.push(w);

@@ -18,7 +18,7 @@ await page.goto('http://localhost:8103/#/learn/conditioning', { waitUntil: 'netw
 const t0 = Date.now();
 await page.waitForFunction(() => !!document.querySelector('.stp-dots'), { timeout: 120000 });
 console.log('ready after ms', Date.now() - t0);
-for (const b of [1,3,6]) {
+for (const b of [4]) {
   await page.evaluate(n => document.querySelectorAll('.stp-dots button')[n-1].click(), b);
   await new Promise(r => setTimeout(r, 900));
   const rect = await page.evaluate(() => { const r = document.querySelector('.stepper').getBoundingClientRect(); return { y: r.y, h: r.height }; });

@@ -78,11 +78,22 @@ export default function CondStepper() {
     });
   }, [toy, seed, cls]);
 
+  const samples = useMemo(() => {
+    if (!toy) return null;
+    const first: Float64Array[] = [];
+    for (let k = 0; k < NCLS; k++) {
+      const i = toy.data.labels.findIndex((l) => l === k);
+      first.push(toy.data.imgs[i >= 0 ? i : 0]);
+    }
+    return first;
+  }, [toy]);
+
   const attn = useMemo(() => {
-    if (!toy || !plain) return null;
-    const r = prototypeAttention(plain.xCapture, toy.data.protos);
-    return { ...r, t: plain.captureT, x: plain.xCapture };
-  }, [toy, plain]);
+    if (!toy || !samples) return null;
+    const clean = samples[cls];
+    const r = prototypeAttention(clean, samples);
+    return { ...r, x: clean, t: plain ? plain.captureT : 0 };
+  }, [toy, samples, cls, plain]);
 
   const tokens = useMemo(() => {
     const words = prompt.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
@@ -212,14 +223,14 @@ export default function CondStepper() {
         return (
           <>
             <div className="stp-row">
-              {img(signed(attn.x), `x_t at t = ${attn.t}, the state the attention is computed on`, 4)}
+              {img(signed(attn.x), `one clean "${prompt}" sample: these are the patches asking`, 4)}
               <div className="stp-ask" style={{ flex: 1, minWidth: 280 }}>
                 <div className="stp-ask-q">Each patch asks: which condition is relevant to me?</div>
                 <div className="stp-two">
                   <div><span className="stp-k">queries</span><span className="mono">{attn.rows.length} patches × 16 features</span></div>
-                  <div><span className="stp-k">keys / values</span><span className="mono">{NCLS} class prototypes</span></div>
+                  <div><span className="stp-k">keys / values</span><span className="mono">{NCLS} clean class samples</span></div>
                   <div><span className="stp-k">every row sums to</span><span className="mono">{fmt(Math.min(...attn.rowSums), 6)} … {fmt(Math.max(...attn.rowSums), 6)}</span></div>
-                  <div><span className="stp-k">formula</span><span className="mono">softmax(QKᵀ/√d)·V</span></div>
+                  <div><span className="stp-k">formula</span><span className="mono">softmax over cos(q, k) per token</span></div>
                 </div>
               </div>
             </div>
@@ -242,15 +253,16 @@ export default function CondStepper() {
               </tbody>
             </table>
             <p className="stp-say">
-              A row is one spatial location: it scores itself against every token, softmaxes the scores, and mixes the tokens' values. Rows that sit on
-              the shape attend to the class that is drawn there; rows on the background do not. In a real U-Net the queries come from the image
-              features and the keys and values from the text tokens, at several resolutions, and there are dozens of tokens rather than four class
-              prototypes.
+              A row is one spatial location: it scores itself against every token, softmaxes the scores, and mixes the tokens' values. Look down the
+              <span className="mono">attends most to</span> column: with a ring drawn, nearly every patch picks the ring token, and the few that do not
+              are corners the ring never covers. In a real U-Net the queries come from the image features and the keys and values from the text tokens,
+              at several resolutions, and there are dozens of tokens rather than four class samples.
             </p>
             <Note kind="honest">
-              The tokens here are the four class prototypes, not words, and the projections are the raw patch features rather than learned W_Q, W_K,
-              W_V. The softmax, the shapes and the row normalisation are the real thing; which patch wins is a property of this toy's features, so read
-              the pattern, not the individual numbers.
+              The tokens here are one clean sample per class, not words, and the score is cosine similarity between raw patch features rather than a
+              learned Q·Kᵀ. The queries come from a clean sample, not from the noisy x_t, so that structure is visible at all: fed the noisy state at
+              t = 100, every row flattens toward 0.25 and the table stops teaching anything. The softmax, the shapes and the row normalisation are the
+              real thing; which patch wins is a property of this toy's features, so read the pattern, not the individual numbers.
             </Note>
           </>
         );

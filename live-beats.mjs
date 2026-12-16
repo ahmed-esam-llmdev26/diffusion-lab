@@ -10,7 +10,7 @@ for (const j of jobs) {
   page.on('pageerror', (e) => console.log('pageerror:', String(e).slice(0, 200)));
   await page.setViewport({ width: j.w, height: j.h, deviceScaleFactor: 1, isMobile: !!j.mobile, hasTouch: !!j.mobile });
   await page.goto(BASE + '/#' + (j.route || '/learn/forward'), { waitUntil: 'networkidle0', timeout: 60000 });
-  await new Promise((r) => setTimeout(r, 1800));
+  await new Promise((r) => setTimeout(r, j.waitMs || 1800));
   const ok = await page.evaluate(() => !!document.querySelector('.stepper'));
   console.log('stepper:', ok, j.w + 'x' + j.h);
   if (!ok) { console.log('body:', (await page.evaluate(() => document.body.innerText)).slice(0, 200)); await page.close(); continue; }
