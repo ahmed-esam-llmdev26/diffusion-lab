@@ -374,6 +374,7 @@ html[dir="rtl"] .kv dd{text-align:left}
 /* sampling step-through extras (section F) */
 .ssp-film{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
 .ssp-film>div{flex:0 0 auto}
+.ssp-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .ssp-tbl{width:100%;border-collapse:collapse;font-size:12.6px}
 .ssp-tbl th,.ssp-tbl td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
 .ssp-tbl th{font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:500}
