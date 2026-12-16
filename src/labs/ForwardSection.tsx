@@ -6,7 +6,7 @@ import { TensorCanvas } from '../components/ImagePicker';
 import { Quiz, type Question } from '../components/Quiz';
 import { LineChart } from '../components/Plot';
 import { forwardSample, forwardStep, makeSchedule, type ScheduleName } from '../lib/ddpm';
-import { exampleImage, fmt } from '../lib/img';
+import { brightImage, fmt } from '../lib/img';
 import { RNG } from '../lib/rng';
 
 const T = 1000;
@@ -23,7 +23,7 @@ export default function ForwardSection() {
   const [seed, setSeed] = useState(7);
   const [steps, setSteps] = useState(3);
   const sched = useMemo(() => makeSchedule(schedName, { T }), [schedName]);
-  const x0 = useMemo(() => exampleImage('face', 32), []);
+  const x0 = useMemo(() => brightImage(32), []);
   const eps = useMemo(() => new RNG(seed).normal(32 * 32), [seed]);
   const closed = useMemo(() => forwardSample(x0, eps, t, sched), [x0, eps, t, sched]);
   const chained = useMemo(() => {
@@ -54,9 +54,15 @@ export default function ForwardSection() {
           </Panel>
           <Panel title="Watch it dissolve" tag="slider">
             <Slider label={`t = ${t}`} min={0} max={T - 1} value={t} onChange={setT} />
-            <div className="grid g2" style={{ marginTop: 8 }}>
-              <div><div className="tag">x₀</div><TensorCanvas data={x0} w={32} h={32} scale={5} /></div>
-              <div><div className="tag">x_t</div><TensorCanvas data={view(closed)} w={32} h={32} scale={5} /></div>
+            <div className="grid g2" style={{ marginTop: 8, gap: 12 }}>
+              <div style={{ minWidth: 0 }}>
+                <TensorCanvas data={x0} w={32} h={32} scale={5} />
+                <div className="small mono muted" style={{ marginTop: 4 }}>x₀ · original</div>
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <TensorCanvas data={view(closed)} w={32} h={32} scale={5} />
+                <div className="small mono muted" style={{ marginTop: 4 }}>x_t · t = {t}</div>
+              </div>
             </div>
           </Panel>
         </div>

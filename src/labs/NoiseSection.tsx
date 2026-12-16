@@ -5,7 +5,7 @@ import { Equation } from '../components/Eq';
 import { TensorCanvas } from '../components/ImagePicker';
 import { Quiz, type Question } from '../components/Quiz';
 import { Histogram } from '../components/Plot';
-import { fmt } from '../lib/img';
+import { brightImage, fmt } from '../lib/img';
 import { RNG, mean, stdev } from '../lib/rng';
 
 const CHECK: Question[] = [
@@ -14,20 +14,6 @@ const CHECK: Question[] = [
   { q: 'What does the network actually predict in the standard DDPM setup?', options: ['The original image directly', 'The noise ε that was added', 'The timestep', 'The class label'], answer: 1, explain: 'The target is the exact noise tensor used to build x_t. Predicting x₀ or v are equivalent reparameterisations with different loss scaling.' },
   { q: 'Why does the network need the timestep t as an input?', options: ['To know the image size', 'Because the same image has different noise levels and the right denoising move depends on which one it is', 'To pick a random seed', 'To compute the loss'], answer: 1, explain: 'One network is reused at every noise level. Without t it cannot tell a slightly noisy image from a nearly destroyed one.' },
 ];
-
-/** A bright, high-contrast teaching image: white field, bold dark disk and a bright bar. */
-function brightImage(n = 32): Float64Array {
-  const out = new Float64Array(n * n);
-  for (let y = 0; y < n; y++) {
-    for (let x = 0; x < n; x++) {
-      const u = x / (n - 1), v = y / (n - 1);
-      const disk = Math.hypot(u - 0.42, v - 0.5) < 0.26 ? 0.12 : 0.96;
-      const bar = u > 0.62 && u < 0.78 && v > 0.2 && v < 0.8 ? 0.15 : disk;
-      out[y * n + x] = bar;
-    }
-  }
-  return out;
-}
 
 function correlation(a: ArrayLike<number>, b: ArrayLike<number>): number {
   const n = a.length;

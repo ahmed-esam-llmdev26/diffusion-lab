@@ -150,3 +150,17 @@ export function fmt(v: number, d = 3): string {
   if (v !== 0 && (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e5)) return v.toExponential(2);
   return v.toFixed(d);
 }
+
+/** A bright, high-contrast teaching image: white field, bold dark disk and bar. */
+export function brightImage(n = 32): Float64Array {
+  const out = new Float64Array(n * n);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const u = x / (n - 1), v = y / (n - 1);
+      const disk = Math.hypot(u - 0.42, v - 0.5) < 0.26 ? 0.12 : 0.96;
+      const bar = u > 0.62 && u < 0.78 && v > 0.2 && v < 0.8 ? 0.15 : disk;
+      out[y * n + x] = bar;
+    }
+  }
+  return out;
+}
