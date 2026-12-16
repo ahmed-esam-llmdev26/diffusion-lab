@@ -26,4 +26,5 @@ const merged = katexCss.replace(/url\(fonts\//g, 'url(./fonts/') + '\n' + ours;
 cpSync('node_modules/katex/dist/fonts', `${out}/fonts`, { recursive: true });
 cpSync('index.html', `${out}/index.html`);
 if (existsSync('favicon.ico')) cpSync('favicon.ico', `${out}/favicon.ico`);
+if (existsSync('static')) cpSync('static', out, { recursive: true });
 console.log('built dist/');

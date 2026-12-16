@@ -26,6 +26,7 @@ import StableDiffusion from './labs/StableDiffusion';
 import Applications from './labs/Applications';
 import ModernModels from './labs/ModernModels';
 import Challenges from './labs/Challenges';
+import Materials from './pages/Materials';
 import References from './pages/References';
 import Equations from './pages/Equations';
 import NotFound from './pages/NotFound';
@@ -56,6 +57,7 @@ const ROUTES: Record<string, { title: string; el: React.ReactNode }> = {
   '/labs/modern-models': { title: 'Modern Diffusion Architectures', el: <ModernModels /> },
   '/equations': { title: 'Equation Library', el: <Equations /> },
   '/labs/challenges': { title: 'Challenges & Quizzes', el: <Challenges /> },
+  '/materials': { title: 'M · Course materials', el: <Materials /> },
   '/references': { title: 'References & Glossary', el: <References /> },
 };
 
