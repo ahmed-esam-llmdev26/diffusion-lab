@@ -264,8 +264,10 @@ html[data-theme="light"] .code{background:#0d1320}
 .stp-ask-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .stp-k{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-bottom:3px}
 .stp-two{display:grid;gap:6px;margin-top:10px}
-.stp-two>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border:1px solid var(--line);
+.stp-two>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border:1px solid var(--line);min-width:0;
   border-radius:8px;padding:7px 10px;background:var(--panel)}
+.stp-two>div>span:last-child{min-width:0;overflow-wrap:anywhere;text-align:right}
+.stp-ask-grid button{overflow-wrap:anywhere;text-align:left}
 .stp-two .stp-k{margin:0;text-transform:none;letter-spacing:0;font-size:11.5px;color:var(--text-2)}
 .stp-summary{display:none}
 .stp-bottom{display:none}
