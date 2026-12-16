@@ -66,7 +66,7 @@ export default function Home() {
           <div>
             <div className="row" style={{ marginBottom: 6 }}>
               <span className="tag v">Interactive laboratory</span>
-              <span className="tag">20 modules</span>
+              <span className="tag">21 modules</span>
             </div>
             <h1>Understand diffusion models by changing the numbers yourself.</h1>
             <p>
@@ -94,7 +94,7 @@ export default function Home() {
       </Arabic>
 
       <div className="grid g4" style={{ marginTop: 18 }}>
-        <div className="panel tight"><div className="small muted">Modules completed</div><div className="mono" style={{ fontSize: 20, color: 'var(--violet)' }}>{prefs.visited.filter((v) => v !== '/').length} / 19</div></div>
+        <div className="panel tight"><div className="small muted">Modules completed</div><div className="mono" style={{ fontSize: 20, color: 'var(--violet)' }}>{prefs.visited.filter((v) => v !== '/').length} / 20</div></div>
         <div className="panel tight"><div className="small muted">Quizzes submitted</div><div className="mono" style={{ fontSize: 20, color: 'var(--cyan)' }}>{quizCount}</div></div>
         <div className="panel tight"><div className="small muted">Saved modules</div><div className="mono" style={{ fontSize: 20, color: 'var(--green)' }}>{prefs.bookmarks.length}</div></div>
         <div className="panel tight"><div className="small muted">Execution mode</div><div className="mono" style={{ fontSize: 20, color: 'var(--amber)' }}>A · in-browser</div></div>
@@ -129,7 +129,7 @@ export default function Home() {
       <section style={{ marginTop: 30 }}>
         <div className="row" style={{ marginBottom: 12 }}>
           <h2>Full roadmap</h2>
-          <span className="tag">20 modules</span>
+          <span className="tag">21 modules</span>
         </div>
         {GROUPS.map((g) => (
           <div key={g} style={{ marginBottom: 18 }}>

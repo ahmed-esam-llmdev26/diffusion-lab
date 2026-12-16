@@ -120,7 +120,7 @@ export default function References() {
         ومفيش أي نتايج أو أرقام مختلقة.
       </Arabic>
 
-      <Pager prev={{ to: '/labs/challenges', label: '19 · Challenges' }} next={{ to: '/', label: 'Back to the roadmap' }} />
+      <Pager prev={{ to: '/labs/challenges', label: '20 · Challenges' }} next={{ to: '/', label: 'Back to the roadmap' }} />
     </Lab>
   );
 }

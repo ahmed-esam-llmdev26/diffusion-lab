@@ -34,7 +34,7 @@ const NODES: NodeDef[] = [
   { id: 'temb', name: 'Timestep embedding', shape: '(1, 1280)', op: 'sinusoidal + MLP', code: 'temb = time_proj(torch.tensor([t]))', explain: 'Tells the U-Net which noise level it is denoising.', x: 12, y: 120, link: { to: '/labs/timestep-embeddings', label: 'Module 11' } },
   { id: 'unet_c', name: 'U-Net (conditional)', shape: `(${CH}, ${LAT}, ${LAT})`, op: 'eps_theta(x_t, t, text_emb)', code: 'eps_c = unet(latents, t, encoder_hidden_states=text_emb)', explain: 'The conditional prediction: noise given the prompt. Here the denoiser is the toy MLP and conditioning is a synthetic bias added to its input.', x: 150, y: 120, link: { to: '/labs/unet', label: 'Module 10' } },
   { id: 'unet_u', name: 'U-Net (unconditional)', shape: `(${CH}, ${LAT}, ${LAT})`, op: 'eps_theta(x_t, t, empty)', code: 'eps_u = unet(latents, t, encoder_hidden_states=None)', explain: 'The same network with the prompt removed. Classifier-free guidance needs both predictions.', x: 288, y: 120 },
-  { id: 'cfg', name: 'CFG combine', shape: `(${CH}, ${LAT}, ${LAT})`, op: 'eps_u + w(eps_c - eps_u)', code: 'eps = eps_u + guidance_scale * (eps_c - eps_u)', explain: 'Pushes the prediction away from the unconditional one. w = 7.5 is the usual Stable Diffusion default.', x: 426, y: 120, link: { to: '/labs/guidance', label: 'Module 09' } },
+  { id: 'cfg', name: 'CFG combine', shape: `(${CH}, ${LAT}, ${LAT})`, op: 'eps_u + w(eps_c - eps_u)', code: 'eps = eps_u + guidance_scale * (eps_c - eps_u)', explain: 'Pushes the prediction away from the unconditional one. w = 7.5 is the usual Stable Diffusion default.', x: 426, y: 120, link: { to: '/labs/advanced-math', label: 'Module 09' } },
   { id: 'sched', name: 'Scheduler step', shape: `(${CH}, ${LAT}, ${LAT})`, op: 'DDIM / Euler / DPM', code: 'latents = scheduler.step(eps, t, latents).prev_sample', explain: 'Turns the prediction into the next latent. The scheduler decides how many steps and whether the path is deterministic.', x: 564, y: 120, link: { to: '/labs/samplers', label: 'Module 12' } },
   { id: 'vae', name: 'VAE decoder', shape: '(3, 512, 512)', op: 'latent to image', code: 'image = vae.decode(latents / 0.18215).sample', explain: 'One pass at the very end: decodes the 4-channel latent back to RGB. Here it is a documented block-upsample stand-in, not a trained decoder.', x: 564, y: 220, link: { to: '/labs/latent-space', label: 'Module 14' } },
   { id: 'image', name: 'Output image', shape: '(3, H, W)', op: 'clamp to [0, 1]', code: 'image = (image / 2 + 0.5).clamp(0, 1)', explain: 'The final pixels. Everything before this point happened in latent space.', x: 426, y: 220 },
@@ -281,7 +281,7 @@ export default function StableDiffusion() {
         جرّب «Execute one step» وشوف كل عقدة وبياناتها. الحسابات هنا حقيقية لكن الشبكة بديل تعليمي صغير — مفيش موديل GPU متوصل بالموقع.
       </Arabic>
 
-      <Pager prev={{ to: '/labs/variational-bound', label: '15 · Variational Bound' }} next={{ to: '/labs/applications', label: '17 · Applications' }} />
+      <Pager prev={{ to: '/labs/advanced-math', label: '15 · Latent Space' }} next={{ to: '/labs/applications', label: '17 · Applications' }} />
     </Lab>
   );
 }

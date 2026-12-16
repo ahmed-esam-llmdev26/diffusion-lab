@@ -176,7 +176,7 @@ export default function ReverseDiffusion() {
         آخر خطوة عند t=0 من غير ضوضاء إضافية. الجدول فوق بيوريك كل حد في المعادلة بالعينة نفسها.
       </Arabic>
 
-      <Pager prev={{ to: '/labs/training', label: '07 · Training' }} next={{ to: '/labs/guidance', label: '09 · Guidance' }} />
+      <Pager prev={{ to: '/labs/training', label: '07 · Training' }} next={{ to: '/labs/advanced-math', label: '09 · Mathematics' }} />
     </Lab>
   );
 }

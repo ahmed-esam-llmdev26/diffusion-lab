@@ -1,148 +1,184 @@
 import React, { useMemo, useState } from 'react';
-import { Arabic, Lab, Note, Panel, Pager, Section, Seg, Slider, Stat } from '../components/ui';
+import { Arabic, Lab, Note, Panel, Pager, Section, Seg, Slider, Stat, useAnimationLoop } from '../components/ui';
 import { ImagePicker, TensorCanvas, useImage } from '../components/ImagePicker';
 import { Equation } from '../components/Eq';
 import { forwardSample, makeSchedule, type ScheduleName } from '../lib/ddpm';
 import { RNG } from '../lib/rng';
 import { fmt } from '../lib/img';
 
-const SNAPS = [0, 50, 150, 300, 500, 750, 999];
+/** 21 stops from clean to pure noise: one press of Step moves exactly one stop. */
+const GRID = [0, 25, 50, 75, 100, 125, 150, 175, 200, 250, 300, 350, 400, 450, 500, 550, 600, 650, 700, 750, 800, 850, 900, 950, 999];
 
 export default function ForwardDiffusion() {
   const { img, loadExample, loadFile, error } = useImage('face', 32);
   const [schedName, setSchedName] = useState<ScheduleName>('linear');
   const [T, setT] = useState(1000);
-  const [t, setTStep] = useState(300);
+  const [stop, setStop] = useState(4);
   const [seed, setSeed] = useState(7);
-  const [showEps, setShowEps] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [showExtras, setShowExtras] = useState(false);
 
   const sched = useMemo(() => makeSchedule(schedName, { T }), [schedName, T]);
   const eps = useMemo(() => new RNG(seed).normal(img.w * img.h), [seed, img.w, img.h]);
-  const tt = Math.min(t, T - 1);
-  const xt = useMemo(() => forwardSample(img.gray, eps, tt, sched), [img.gray, eps, tt, sched]);
+  const t = Math.min(T - 1, GRID[Math.min(stop, GRID.length - 1)]);
+  const xt = useMemo(() => forwardSample(img.gray, eps, t, sched), [img.gray, eps, t, sched]);
 
-  const ab = sched.alphaBar[tt];
-  const sigCoef = sched.sqrtAlphaBar[tt];
-  const noiseCoef = sched.sqrtOneMinusAlphaBar[tt];
-  const snr = ab / (1 - ab);
+  const ab = sched.alphaBar[t];
+  const sigCoef = sched.sqrtAlphaBar[t];
+  const noiseCoef = sched.sqrtOneMinusAlphaBar[t];
+  const signalShare = Math.round(ab * 100);
 
-  const epsView = useMemo(() => Array.from(eps, (e) => Math.min(1, Math.max(0, 0.5 + e / 6))), [eps]);
-  const xtView = useMemo(() => Array.from(xt, (v) => Math.min(1, Math.max(0, v))), [xt]);
+  useAnimationLoop(playing, () => {
+    setStop((s) => {
+      if (s >= GRID.length - 1) { setPlaying(false); return s; }
+      return s + 1;
+    });
+  }, 1.4);
 
-  const patch = (arr: ArrayLike<number>) => {
-    const rows: number[] = [];
-    for (let y = 8; y < 11; y++) for (let x = 8; x < 11; x++) rows.push(arr[y * img.w + x]);
-    return rows;
-  };
+  const view = (a: ArrayLike<number>) => Array.from(a, (v) => Math.min(1, Math.max(0, v)));
+  const bigScale = 9;
 
   return (
     <Lab num="04" kicker="Foundations · forward process" title="Forward Diffusion Playground"
-      lede="The forward process is one line of algebra: x_t = √ᾱ_t·x₀ + √(1−ᾱ_t)·ε. Everything else in diffusion is an attempt to invert it. Move t and watch the two coefficients trade places.">
+      lede="Run the corruption yourself, one stop at a time. The original stays on the left, what the image has become is on the right, and every press of Step tells you exactly what changed.">
 
-      <div className="grid g2">
-        <Panel title="Coefficients at this timestep" tag="computed">
+      <Panel title="Demonstration" tag={`stop ${stop + 1} of ${GRID.length}`}>
+        <div className="row" style={{ gap: 8, marginBottom: 10 }}>
+          <button className="btn primary" onClick={() => { if (stop >= GRID.length - 1) setStop(0); setPlaying(!playing); }}>
+            {playing ? '❚❚ Pause' : '▶ Play'}
+          </button>
+          <button className="btn" onClick={() => { setPlaying(false); setStop(Math.max(0, stop - 1)); }}>⏮ Back</button>
+          <button className="btn" onClick={() => { setPlaying(false); setStop(Math.min(GRID.length - 1, stop + 1)); }}>⏭ Step</button>
+          <button className="btn" onClick={() => { setPlaying(false); setStop(0); }}>↺ Reset</button>
+          <span className="spacer" />
+          <button className="btn ghost" onClick={() => setShowExtras(!showExtras)}>{showExtras ? 'Hide details' : 'Details & controls'}</button>
+        </div>
+
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 14, alignItems: 'start' }}>
+          <div>
+            <div className="tag">original · x₀</div>
+            <TensorCanvas data={img.gray} w={img.w} h={img.h} scale={bigScale} />
+            <div className="small muted" style={{ marginTop: 4 }}>t = 0 · untouched image</div>
+          </div>
+          <div>
+            <div className="tag">now · x_t at t = {t}</div>
+            <TensorCanvas data={view(xt)} w={img.w} h={img.h} scale={bigScale} />
+            <div className="small muted" style={{ marginTop: 4 }}>{t === 0 ? 'identical to the original' : t >= 950 ? 'almost pure noise' : 'part image, part noise'}</div>
+          </div>
+        </div>
+
+        <div style={{ marginTop: 14 }}>
+          <Slider label={`timestep t = ${t}`} min={0} max={GRID.length - 1} value={stop} onChange={(v) => { setPlaying(false); setStop(Math.round(v)); }} format={() => `stop ${stop + 1}`} />
+        </div>
+
+        <div className="note" style={{ marginTop: 12, fontSize: 14.5 }}>
+          <b>What changed:</b> at t = {t}, the image is multiplied by <span className="mono">{fmt(sigCoef, 3)}</span> and fresh noise of amplitude{' '}
+          <span className="mono">{fmt(noiseCoef, 3)}</span> is added. About <span className="mono">{signalShare}%</span> of the original variance survives,
+          so the picture is {signalShare > 60 ? 'still clearly visible' : signalShare > 20 ? 'getting hard to recognise' : signalShare > 5 ? 'barely visible' : 'gone'}.
+        </div>
+
+        <div className="row" style={{ marginTop: 10, gap: 6 }}>
+          <span className="small muted">jump to:</span>
+          {[0, 250, 500, 750, 999].map((target) => {
+            const idx = GRID.reduce((best, v, i) => (Math.abs(v - target) < Math.abs(GRID[best] - target) ? i : best), 0);
+            return <button key={target} className="btn sm" onClick={() => { setPlaying(false); setStop(idx); }}>t = {GRID[idx]}</button>;
+          })}
+        </div>
+      </Panel>
+
+      {showExtras && (
+        <Section title="Details and controls" tag="optional">
+          <div className="grid g2">
+            <Panel title="Schedule and noise">
+              <Seg label="noise schedule" value={schedName} onChange={setSchedName}
+                options={[{ v: 'linear', l: 'Linear' }, { v: 'cosine', l: 'Cosine' }, { v: 'quadratic', l: 'Quadratic' }, { v: 'scaled_linear', l: 'SD linear' }]} />
+              <div style={{ height: 10 }} />
+              <Slider label="T (training steps)" min={100} max={1000} step={100} value={T} onChange={(v) => { setT(v); setStop(0); }} />
+              <Slider label="noise seed" min={1} max={999} value={seed} onChange={setSeed} />
+              <div style={{ height: 8 }} />
+              <ImagePicker onExample={loadExample} onFile={loadFile} current={img.label} error={error} size={img.w} />
+            </Panel>
+            <Panel title="The numbers at this stop" tag="computed">
+              <div className="grid g2">
+                <Stat label="ᾱ_t (signal variance)" value={fmt(ab, 4)} />
+                <Stat label="1−ᾱ_t (noise variance)" value={fmt(1 - ab, 4)} tone="a" />
+                <Stat label="signal amplitude √ᾱ_t" value={fmt(sigCoef, 4)} tone="c" />
+                <Stat label="noise amplitude √(1−ᾱ_t)" value={fmt(noiseCoef, 4)} tone="g" />
+              </div>
+              <Note>
+                ᾱ and 1−ᾱ are variances; √ᾱ and √(1−ᾱ) are amplitudes. The amplitudes are what multiply the tensors, so a signal amplitude of 0.5 does
+                not mean “half the pixels are noise”.
+              </Note>
+            </Panel>
+          </div>
+        </Section>
+      )}
+
+      <Section title="The equation being applied" tag="click a symbol">
+        <Panel>
           <Equation
-            tex={`x_t = \\underbrace{\\sqrt{\\bar\\alpha_t}}_{${fmt(sigCoef)}}\\,x_0 + \\underbrace{\\sqrt{1-\\bar\\alpha_t}}_{${fmt(noiseCoef)}}\\,\\varepsilon`}
+            tex={`x_t = \\sqrt{\\bar\\alpha_t}\\,x_0 + \\sqrt{1-\\bar\\alpha_t}\\,\\varepsilon`}
             vars={[
-              { sym: 'ᾱ_t', name: 'cumulative alpha', desc: 'Product of all α_s up to t: the fraction of the original signal variance that survives.', value: fmt(ab, 4) },
-              { sym: '√ᾱ_t', name: 'signal amplitude', desc: 'Amplitude (not variance) of the original image. Squaring it gives the surviving signal variance ᾱ_t.', value: fmt(sigCoef, 4) },
-              { sym: '1−ᾱ_t', name: 'noise variance', desc: 'Fraction of total variance now carried by noise. The amplitude is its square root.', value: fmt(1 - ab, 4) },
-              { sym: 'ε', name: 'noise sample', desc: 'Independent standard normal noise, same shape as x₀, fixed by the seed.', value: `seed ${seed}` },
-              { sym: 't', name: 'timestep', desc: 'Index into the schedule, 0 … T−1. At t=0 the image is untouched.', value: String(tt), control: <Slider label="t" min={0} max={T - 1} value={tt} onChange={setTStep} /> },
+              { sym: 'x_t', name: 'current image', desc: 'What you see on the right. At t = 0 it equals x₀ exactly.', value: `t = ${t}` },
+              { sym: 'ᾱ_t', name: 'cumulative alpha', desc: 'Product of all α_s up to t: the fraction of signal variance that survives.', value: fmt(ab, 4) },
+              { sym: 'ε', name: 'noise sample', desc: 'Independent standard normal noise, fixed by the seed. The same seed reproduces the same picture.', value: `seed ${seed}` },
+              { sym: 't', name: 'timestep', desc: 'Index into the schedule. Step moves it one stop; the slider jumps anywhere.', value: String(t) },
             ]}
           />
-          <div className="grid g4" style={{ marginTop: 8 }}>
-            <Stat label="ᾱ_t (signal var)" value={fmt(ab, 4)} />
-            <Stat label="1−ᾱ_t (noise var)" value={fmt(1 - ab, 4)} tone="a" />
-            <Stat label="SNR" value={fmt(snr, 3)} tone="c" />
-            <Stat label="√(1−ᾱ)/√ᾱ" value={fmt(noiseCoef / Math.max(1e-9, sigCoef), 3)} tone="g" />
-          </div>
-          <Note>
-            ᾱ and 1−ᾱ are <b>variances</b>; √ᾱ and √(1−ᾱ) are <b>amplitudes</b>. It is the amplitudes that multiply the image and the noise,
-            so at t where √ᾱ ≈ 0.5 the image is still contributing half its amplitude — not "50% of the pixels are noise".
-          </Note>
         </Panel>
-
-        <Panel title="Controls">
-          <Seg label="Schedule" value={schedName} onChange={setSchedName}
-            options={[{ v: 'linear', l: 'Linear' }, { v: 'cosine', l: 'Cosine' }, { v: 'quadratic', l: 'Quadratic' }, { v: 'scaled_linear', l: 'SD linear' }]} />
-          <div style={{ height: 10 }} />
-          <Slider label="T (training steps)" min={100} max={1000} step={100} value={T} onChange={(v) => { setT(v); setTStep(Math.min(t, v - 1)); }} />
-          <Slider label="t" min={0} max={T - 1} value={tt} onChange={setTStep} />
-          <Slider label="noise seed" min={1} max={999} value={seed} onChange={setSeed} />
-          <div style={{ height: 8 }} />
-          <ImagePicker onExample={loadExample} onFile={loadFile} current={img.label} error={error} size={img.w} />
-          <div className="row" style={{ marginTop: 8 }}>
-            <button className={`btn sm${showEps ? ' on' : ''}`} onClick={() => setShowEps(!showEps)}>{showEps ? 'Hide ε' : 'Show ε'}</button>
-          </div>
-        </Panel>
-      </div>
-
-      <Section title="x₀ → ε → x_t" tag="real tensors">
-        <div className="grid" style={{ gridTemplateColumns: showEps ? 'repeat(3,minmax(0,1fr))' : 'repeat(2,minmax(0,1fr))' }}>
-          <Panel title="x₀ (clean)" tag="input"><TensorCanvas data={img.gray} w={img.w} h={img.h} scale={7} /></Panel>
-          {showEps && <Panel title="ε (sampled noise)" tag={`N(0,I), seed ${seed}`}><TensorCanvas data={epsView} w={img.w} h={img.h} scale={7} /></Panel>}
-          <Panel title={`x_t at t=${tt}`} tag="√ᾱ·x₀ + √(1−ᾱ)·ε"><TensorCanvas data={xtView} w={img.w} h={img.h} scale={7} /></Panel>
-        </div>
       </Section>
 
-      <Section title="The trajectory" tag="same noise, every timestep">
+      <Section title="The whole trajectory" tag="same noise at every stop">
         <Panel>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(96px,1fr))' }}>
-            {SNAPS.filter((s) => s < T).map((s) => {
-              const snap = forwardSample(img.gray, eps, s, sched);
+            {GRID.filter((_, i) => i % 3 === 0 || i === GRID.length - 1).map((s) => {
+              const snap = forwardSample(img.gray, eps, Math.min(T - 1, s), sched);
               return (
                 <div key={s}>
                   <TensorCanvas data={Array.from(snap, (v) => Math.min(1, Math.max(0, v)))} w={img.w} h={img.h} scale={3} />
-                  <div className="small mono muted" style={{ marginTop: 4, textAlign: 'center' }}>t={s} · √ᾱ={fmt(sched.sqrtAlphaBar[s], 2)}</div>
+                  <div className="small mono muted" style={{ marginTop: 4, textAlign: 'center' }}>t={s}</div>
                 </div>
               );
             })}
           </div>
-          <Note kind="honest">
-            This is the closed form evaluated at each t with the same ε. Real forward diffusion is a Markov chain, and
-            sampling it step by step gives a different trajectory (module 06) — the marginal at each t is identical.
-          </Note>
         </Panel>
       </Section>
 
-      <Section title="Verify the equation numerically" tag="3×3 patch">
+      <Section title="Verify the equation on real pixels" tag="3×3 patch">
         <Panel>
           <div className="scroll-x">
             <table>
-              <thead><tr><th>#</th><th className="num">x₀</th><th className="num">ε</th><th className="num">√ᾱ·x₀</th><th className="num">√(1−ᾱ)·ε</th><th className="num">sum = x_t</th><th className="num">x_t (computed)</th></tr></thead>
+              <thead><tr><th>#</th><th className="num">x₀</th><th className="num">ε</th><th className="num">√ᾱ·x₀</th><th className="num">√(1−ᾱ)·ε</th><th className="num">sum</th><th className="num">x_t (computed)</th></tr></thead>
               <tbody>
-                {patch(img.gray).slice(0, 6).map((x0, i) => {
-                  const e = patch(eps)[i];
-                  const xtv = patch(xt)[i];
+                {Array.from({ length: 6 }, (_, i) => {
+                  const y = 8 + Math.floor(i / 3), x = 8 + (i % 3);
+                  const idx = y * img.w + x;
                   return (
                     <tr key={i}>
                       <td className="mono">{i}</td>
-                      <td className="num">{fmt(x0, 3)}</td>
-                      <td className="num">{fmt(e, 3)}</td>
-                      <td className="num">{fmt(sigCoef * x0, 3)}</td>
-                      <td className="num">{fmt(noiseCoef * e, 3)}</td>
-                      <td className="num" style={{ color: 'var(--cyan)' }}>{fmt(sigCoef * x0 + noiseCoef * e, 3)}</td>
-                      <td className="num" style={{ color: 'var(--green)' }}>{fmt(xtv, 3)}</td>
+                      <td className="num">{fmt(img.gray[idx], 3)}</td>
+                      <td className="num">{fmt(eps[idx], 3)}</td>
+                      <td className="num">{fmt(sigCoef * img.gray[idx], 3)}</td>
+                      <td className="num">{fmt(noiseCoef * eps[idx], 3)}</td>
+                      <td className="num" style={{ color: 'var(--cyan)' }}>{fmt(sigCoef * img.gray[idx] + noiseCoef * eps[idx], 3)}</td>
+                      <td className="num" style={{ color: 'var(--green)' }}>{fmt(xt[idx], 3)}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
           </div>
-          <div className="small muted" style={{ marginTop: 8 }}>
-            The last two columns agree to floating-point precision: the picture is that equation, evaluated pixel by pixel.
-          </div>
+          <div className="small muted" style={{ marginTop: 8 }}>The last two columns agree to floating-point precision: the picture is that equation, applied pixel by pixel.</div>
         </Panel>
       </Section>
 
       <Arabic>
-        <b>العملية الأمامية في سطر واحد:</b> x_t = √ᾱ_t·x₀ + √(1−ᾱ_t)·ε.
-        مع زيادة t، معامل الصورة √ᾱ بيصغر ومعامل الضوضاء √(1−ᾱ) بيكبر. خد بالك: ᾱ و(1−ᾱ) تباينات،
-        لكن اللي بيضرب الصورة والضوضاء هو الجذور (amplitudes). عند t=999 الصورة بتبقى ضوضاء جاوسية تقريبًا.
+        <b>العملية الأمامية خطوة بخطوة:</b> اضغط ▶ Play أو ⏭ Step، وشوف الصورة الأصلية على الشمال والنسخة الحالية على اليمين.
+        كل خطوة بتقولك بالضبط إيه اللي اتغير: معامل الصورة √ᾱ ومعامل الضوضاء √(1−ᾱ)، ونسبة الإشارة الباقية.
+        جرّب تقف عند t = 500 وتشوف الصورة لسه باينة ولا لأ.
       </Arabic>
 
-      <Pager prev={{ to: '/labs/gaussian-noise', label: '03 · Gaussian Noise' }} next={{ to: '/labs/noise-schedules', label: '05 · Noise Schedules' }} />
+      <Pager prev={{ to: '/labs/gaussian-noise', label: '03 · Gaussian Noise' }} next={{ to: '/labs/noise-schedules', label: '05 · Schedules' }} />
     </Lab>
   );
 }

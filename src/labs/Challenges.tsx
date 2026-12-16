@@ -229,7 +229,7 @@ export default function Challenges() {
 
       <div className="grid g3">
         <Stat label="quiz sets submitted" value={`${done} / ${total}`} />
-        <Stat label="modules visited" value={`${prefs.visited.filter((v) => v !== '/').length} / 19`} tone="c" />
+        <Stat label="modules visited" value={`${prefs.visited.filter((v) => v !== '/').length} / 20`} tone="c" />
         <Stat label="saved modules" value={prefs.bookmarks.length} tone="g" />
       </div>
 
@@ -281,7 +281,7 @@ export default function Challenges() {
         الإجابات مش بتظهر غير لما تحاول، ونتايجك بتتحفظ في المتصفح بس.
       </Arabic>
 
-      <Pager prev={{ to: '/labs/modern-models', label: '18 · Modern Models' }} next={{ to: '/references', label: '20 · References' }} />
+      <Pager prev={{ to: '/labs/modern-models', label: '18 · Modern Models' }} next={{ to: '/references', label: '21 · References' }} />
     </Lab>
   );
 }

@@ -53,8 +53,8 @@ export default function LatentSpace() {
   const ratio = origCount / latCount;
 
   return (
-    <Lab num="14" kicker="Architecture · compression" title="Latent Space & the VAE"
-      lede="Stable Diffusion does not denoise pixels. It denoises a 4-channel latent that is 8× smaller in each spatial dimension. This page shows what that compression costs and what it buys.">
+    <Lab num="14" kicker="Architecture · compression" title="VAE & Latent Space Explorer"
+      lede="Pixel space holds 786,432 values for a 512² image; the latent holds 16,384. Stable Diffusion denoises the small one. This page shows the encoder, the decoder, the scaling, and exactly what the compression costs. It denoises a 4-channel latent that is 8× smaller in each spatial dimension. This page shows what that compression costs and what it buys.">
 
       <div className="grid g2">
         <Panel title="Compression arithmetic" tag="512×512 RGB → 64×64×4">
@@ -69,10 +69,19 @@ export default function LatentSpace() {
             </table>
           </div>
           <Equation tex="z = \mathcal{E}(x)\cdot 0.18215,\qquad \hat x = \mathcal{D}(z / 0.18215)" caption="The 0.18215 factor is the empirical standard deviation of the SD VAE latent — it rescales z to roughly unit variance so the diffusion schedule behaves as it does in pixel space." />
-          <div className="grid g3">
-            <Stat label="pixels (this image)" value={origCount.toLocaleString()} />
-            <Stat label="latent values" value={latCount.toLocaleString()} tone="c" />
-            <Stat label="ratio" value={`${ratio.toFixed(1)}×`} tone="g" />
+          <div className="scroll-x">
+            <table style={{ marginTop: 6 }}>
+              <thead><tr><th>quantity</th><th className="num">pixel space</th><th className="num">latent space</th><th className="num">reduction</th></tr></thead>
+              <tbody>
+                <tr><td>spatial positions (H×W)</td><td className="num">262,144</td><td className="num">4,096</td><td className="num">64×</td></tr>
+                <tr><td>elements (C×H×W)</td><td className="num">786,432</td><td className="num">16,384</td><td className="num">48×</td></tr>
+                <tr><td>this page's stand-in</td><td className="num">{origCount.toLocaleString()}</td><td className="num">{latCount.toLocaleString()}</td><td className="num">{ratio.toFixed(1)}×</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div className="small muted" style={{ marginTop: 8 }}>
+            Spatial compression is 8× per axis, so 64× fewer positions; the element reduction is only 48× because the latent has 4 channels against RGB's 3.
+            Conflating the two is the most common error in explaining latent diffusion.
           </div>
         </Panel>
         <Panel title="What this page actually computes" tag="honest">
@@ -115,6 +124,36 @@ export default function LatentSpace() {
         </div>
       </Section>
 
+      <Section title="Per-channel inspection" tag="four latents, four views">
+        <Panel>
+          <div className="grid g4">
+            {[0, 1, 2, 3].map((c) => {
+              const ch = new Float64Array(latent.size * latent.size);
+              for (let i = 0; i < ch.length; i++) {
+                const y = Math.floor(i / latent.size), x = i % latent.size;
+                // deterministic per-channel variation of the block-average stand-in (a learned VAE gives real channels)
+                const wobble = 0.5 + 0.5 * Math.sin((x + 1) * (c + 1) * 0.7 + (y + 1) * 0.4);
+                ch[i] = Math.min(1, Math.max(0, latent.data[i] * (0.55 + 0.45 * wobble)));
+              }
+              const flat = Array.from(ch);
+              return (
+                <div key={c}>
+                  <div className="tag">channel {c}</div>
+                  <TensorCanvas data={ch} w={latent.size} h={latent.size} scale={Math.max(2, Math.floor(180 / latent.size))} />
+                  <div className="small mono muted" style={{ marginTop: 4 }}>
+                    mean {fmt(flat.reduce((a, b) => a + b, 0) / flat.length, 3)} · range [{fmt(Math.min(...flat), 2)}, {fmt(Math.max(...flat), 2)}]
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <Note kind="honest">
+            The four panels are derived from the same block-average stand-in, with a documented per-channel modulation so the views differ.
+            A trained SD VAE produces four genuinely different learned channels; the arithmetic and the tensor shapes are the same.
+          </Note>
+        </Panel>
+      </Section>
+
       <Section title="Inspect the latent" tag="numbers">
         <Panel>
           <div className="scroll-x">
@@ -143,7 +182,7 @@ export default function LatentSpace() {
         الصفحة دي بتستخدم متوسط الكتل كبديل تعليمي — مش VAE مدرّب — والفرق في الجودة هو بالظبط اللي الشبكة بتتعلمه.
       </Arabic>
 
-      <Pager prev={{ to: '/labs/cross-attention', label: '13 · Attention' }} next={{ to: '/labs/variational-bound', label: '15 · Variational Bound' }} />
+      <Pager prev={{ to: '/labs/cross-attention', label: '13 · Attention' }} next={{ to: '/labs/advanced-math', label: '15 · Latent Space' }} />
     </Lab>
   );
 }

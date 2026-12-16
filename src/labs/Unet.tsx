@@ -199,7 +199,7 @@ export default function Unet() {
         الخرايط اللي تحت دي التفاف حقيقي (convolution) على صورتك — بس بأوزان مصممة أو عشوائية، مش أوزان موديل مدرّب.
       </Arabic>
 
-      <Pager prev={{ to: '/labs/guidance', label: '09 · Guidance' }} next={{ to: '/labs/timestep-embeddings', label: '11 · Embeddings' }} />
+      <Pager prev={{ to: '/labs/advanced-math', label: '09 · Mathematics' }} next={{ to: '/labs/timestep-embeddings', label: '11 · Embeddings' }} />
     </Lab>
   );
 }

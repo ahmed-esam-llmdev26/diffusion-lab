@@ -239,7 +239,7 @@ out     = weights @ v                            # (B, H*W, C)`} />
         وشوف الأوزان بتتجمع على توكن واحد. المصفوفات هنا عشوائية لكن الحساب حقيقي — الموديل المدرّب بيتعلم الإسقاطات دي.
       </Arabic>
 
-      <Pager prev={{ to: '/labs/samplers', label: '12 · Samplers' }} next={{ to: '/labs/latent-space', label: '14 · Latent Space' }} />
+      <Pager prev={{ to: '/labs/samplers', label: '12 · Samplers' }} next={{ to: '/labs/latent-space', label: '14 · CFG' }} />
     </Lab>
   );
 }

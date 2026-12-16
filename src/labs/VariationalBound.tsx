@@ -128,7 +128,7 @@ loss = F.mse_loss(model(xt, t), eps)   # no weights, no KL`} />
         وعشان كده الأوراق بتحذف الأوزان وتستخدم MSE بسيط — وده فعليًا بيدي نتايج أحسن.
       </Arabic>
 
-      <Pager prev={{ to: '/labs/latent-space', label: '14 · Latent Space' }} next={{ to: '/labs/stable-diffusion', label: '16 · Pipeline' }} />
+      <Pager prev={{ to: '/labs/latent-space', label: '14 · CFG' }} next={{ to: '/labs/stable-diffusion', label: '16 · Pipeline' }} />
     </Lab>
   );
 }

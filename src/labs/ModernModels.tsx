@@ -178,7 +178,7 @@ export default function ModernModels() {
         في flow matching المسار خط مستقيم بين الضوضاء والبيانات، والـreflow بيقوّم الاقتران عشان المسارات تبقى مستقيمة أكتر وتحتاج خطوات أقل.
       </Arabic>
 
-      <Pager prev={{ to: '/labs/applications', label: '17 · Applications' }} next={{ to: '/labs/challenges', label: '19 · Challenges' }} />
+      <Pager prev={{ to: '/labs/applications', label: '17 · Applications' }} next={{ to: '/labs/challenges', label: '20 · Challenges' }} />
     </Lab>
   );
 }

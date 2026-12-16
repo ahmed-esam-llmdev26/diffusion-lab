@@ -3,6 +3,9 @@ import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-ro
 import { AppProvider, useApp } from './components/ui';
 import { GROUPS, MODULES } from './content/modules';
 import Home from './pages/Home';
+import Foundations from './labs/Foundations';
+import NoiseSection from './labs/NoiseSection';
+import ForwardSection from './labs/ForwardSection';
 import Tensors from './labs/Tensors';
 import GaussianNoise from './labs/GaussianNoise';
 import ForwardDiffusion from './labs/ForwardDiffusion';
@@ -10,22 +13,26 @@ import NoiseSchedules from './labs/NoiseSchedules';
 import MarkovChain from './labs/MarkovChain';
 import Training from './labs/Training';
 import ReverseDiffusion from './labs/ReverseDiffusion';
-import Guidance from './labs/Guidance';
+import AdvancedMath from './labs/AdvancedMath';
 import Unet from './labs/Unet';
 import TimestepEmbeddings from './labs/TimestepEmbeddings';
 import Samplers from './labs/Samplers';
 import CrossAttention from './labs/CrossAttention';
 import LatentSpace from './labs/LatentSpace';
-import VariationalBound from './labs/VariationalBound';
+import CFG from './labs/CFG';
 import StableDiffusion from './labs/StableDiffusion';
 import Applications from './labs/Applications';
 import ModernModels from './labs/ModernModels';
 import Challenges from './labs/Challenges';
 import References from './pages/References';
+import Equations from './pages/Equations';
 import NotFound from './pages/NotFound';
 
 const ROUTES: Record<string, { title: string; el: React.ReactNode }> = {
   '/': { title: 'Home & Learning Roadmap', el: <Home /> },
+  '/learn/foundations': { title: 'A · Foundations', el: <Foundations /> },
+  '/learn/noise': { title: 'B · Noise & representation', el: <NoiseSection /> },
+  '/learn/forward': { title: 'C · Forward process & schedules', el: <ForwardSection /> },
   '/labs/tensors': { title: 'Image & Tensor Explorer', el: <Tensors /> },
   '/labs/gaussian-noise': { title: 'Gaussian Noise Lab', el: <GaussianNoise /> },
   '/labs/forward-diffusion': { title: 'Forward Diffusion Playground', el: <ForwardDiffusion /> },
@@ -33,16 +40,17 @@ const ROUTES: Record<string, { title: string; el: React.ReactNode }> = {
   '/labs/markov-chain': { title: 'Markov Chain & Closed Form', el: <MarkovChain /> },
   '/labs/training': { title: 'Noise Prediction & Training', el: <Training /> },
   '/labs/reverse-diffusion': { title: 'Reverse Diffusion Microscope', el: <ReverseDiffusion /> },
-  '/labs/guidance': { title: 'Guidance & the Score View', el: <Guidance /> },
+  '/labs/advanced-math': { title: 'Advanced Mathematics Explorer', el: <AdvancedMath /> },
   '/labs/unet': { title: 'Denoiser Architecture Explorer', el: <Unet /> },
   '/labs/timestep-embeddings': { title: 'Timestep Embedding Explorer', el: <TimestepEmbeddings /> },
   '/labs/samplers': { title: 'Sampling & Scheduler Battle', el: <Samplers /> },
   '/labs/cross-attention': { title: 'Text Encoder & Cross-Attention', el: <CrossAttention /> },
+  '/labs/cfg': { title: 'Classifier-Free Guidance Explorer', el: <CFG /> },
   '/labs/latent-space': { title: 'Latent Space & the VAE', el: <LatentSpace /> },
-  '/labs/variational-bound': { title: 'The Variational Bound', el: <VariationalBound /> },
   '/labs/stable-diffusion': { title: 'Stable Diffusion Pipeline', el: <StableDiffusion /> },
   '/labs/applications': { title: 'Diffusion Applications Studio', el: <Applications /> },
   '/labs/modern-models': { title: 'Modern Diffusion Architectures', el: <ModernModels /> },
+  '/equations': { title: 'Equation Library', el: <Equations /> },
   '/labs/challenges': { title: 'Challenges & Quizzes', el: <Challenges /> },
   '/references': { title: 'References & Glossary', el: <References /> },
 };
