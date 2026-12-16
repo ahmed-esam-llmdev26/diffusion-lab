@@ -192,6 +192,26 @@ html[data-theme="light"] .code{background:#0d1320}
 .pix{display:grid;gap:1px;font-family:var(--mono)}
 .pix span{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:8.5px;color:#fff;mix-blend-mode:normal}
 
+
+/* unet block diagram (section E) */
+.unet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;align-items:start}
+.unet-col{display:flex;flex-direction:column;gap:4px;min-width:0}
+.unet-cap{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.unet-box{display:flex;flex-direction:column;gap:2px;width:100%;padding:7px 9px;border:1px solid var(--line-strong);
+  border-radius:8px;background:var(--panel);cursor:pointer;text-align:left;font:inherit;color:var(--text);transition:.12s}
+.unet-box:hover{border-color:rgba(124,92,255,.55)}
+.unet-box.on{background:var(--violet-soft);border-color:var(--violet)}
+.unet-box .r1{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.unet-box .nm{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--text)}
+.unet-box .sh{font-family:var(--mono);font-size:10.5px;color:var(--muted);white-space:nowrap}
+.unet-skip{font-family:var(--mono);font-size:10px;color:var(--cyan)}
+.unet-arrow{text-align:center;color:var(--line-strong);font-size:11px;line-height:1}
+@media(max-width:520px){
+  .unet-box .nm{font-size:11.5px}
+  .unet-box .sh{font-size:9.5px}
+  .unet-skip{font-size:9px}
+}
+
 /* quiz */
 .q{border:1px solid var(--line);border-radius:11px;padding:14px;background:var(--panel-2)}
 .q .opt{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;

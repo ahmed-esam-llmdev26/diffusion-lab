@@ -10,17 +10,17 @@ import { RNG } from '../lib/rng';
 
 const S = makeSchedule('cosine', { T: 1000 });
 
-const BLOCKS = [
-  { id: 'in', name: 'input', shape: '4×64×64', op: 'the noisy latent', x: 8 },
-  { id: 'c1', name: 'conv_in', shape: '320×64×64', op: 'Conv2d 3×3', x: 88 },
-  { id: 'd1', name: 'down 1', shape: '320×32×32', op: 'ResBlock ×2 + stride 2', x: 168 },
-  { id: 'd2', name: 'down 2', shape: '640×16×16', op: 'ResBlock ×2 + cross-attn + stride 2', x: 248 },
-  { id: 'd3', name: 'down 3', shape: '1280×8×8', op: 'ResBlock ×2 + stride 2', x: 328 },
-  { id: 'mid', name: 'bottleneck', shape: '1280×8×8', op: 'ResBlock + self-attention + ResBlock', x: 408 },
-  { id: 'u3', name: 'up 3', shape: '1280×16×16', op: 'concat skip + ResBlock ×3', x: 488 },
-  { id: 'u2', name: 'up 2', shape: '640×32×32', op: 'concat skip + ResBlock ×3 + cross-attn', x: 488 },
-  { id: 'u1', name: 'up 1', shape: '320×64×64', op: 'concat skip + ResBlock ×3', x: 488 },
-  { id: 'out', name: 'conv_out', shape: '4×64×64', op: 'GroupNorm + SiLU + Conv 3×3', x: 408 },
+const BLOCKS: { id: string; name: string; shape: string; op: string; side: 'enc' | 'dec' | 'mid'; skip?: string }[] = [
+  { id: 'in', name: 'input', shape: '4×64×64', op: 'the noisy latent x_t', side: 'enc' },
+  { id: 'c1', name: 'conv_in', shape: '320×64×64', op: 'Conv2d 3×3', side: 'enc' },
+  { id: 'd1', name: 'down 1', shape: '320×32×32', op: 'ResBlock ×2 + stride 2', side: 'enc' },
+  { id: 'd2', name: 'down 2', shape: '640×16×16', op: 'ResBlock ×2 + cross-attn + stride 2', side: 'enc' },
+  { id: 'd3', name: 'down 3', shape: '1280×8×8', op: 'ResBlock ×2 + stride 2', side: 'enc' },
+  { id: 'mid', name: 'bottleneck', shape: '1280×8×8', op: 'ResBlock + self-attention + ResBlock', side: 'mid' },
+  { id: 'u3', name: 'up 3', shape: '1280×16×16', op: 'concat skip + ResBlock ×3', side: 'dec', skip: 'down 2' },
+  { id: 'u2', name: 'up 2', shape: '640×32×32', op: 'concat skip + ResBlock ×3 + cross-attn', side: 'dec', skip: 'down 1' },
+  { id: 'u1', name: 'up 1', shape: '320×64×64', op: 'concat skip + ResBlock ×3', side: 'dec', skip: 'conv_in' },
+  { id: 'out', name: 'conv_out', shape: '4×64×64', op: 'GroupNorm + SiLU + Conv 3×3', side: 'dec' },
 ];
 
 const CHECK: Question[] = [
@@ -29,6 +29,16 @@ const CHECK: Question[] = [
   { q: 'How does one network denoise every noise level?', options: ['By having one network per level', 'By conditioning on a timestep embedding injected into every residual block', 'By retraining per step', 'By changing the loss per step'], answer: 1, explain: 'The weights are shared; the timestep embedding modulates the activations so the same convolutions behave differently at different noise levels.' },
   { q: 'What does the network output?', options: ['An RGB image', 'A tensor with the same shape as its input: the predicted noise', 'A single number', 'A class label'], answer: 1, explain: 'For a 4×64×64 latent input, the output is 4×64×64. It predicts ε, not pixels.' },
 ];
+
+function BlockBox({ id, active, onPick, blocks, wide }: { id: string; active: string; onPick: (v: string) => void; blocks: typeof BLOCKS; wide?: boolean }) {
+  const b = blocks.find((x) => x.id === id)!;
+  return (
+    <button type="button" onClick={() => onPick(id)} className={`unet-box${active === id ? ' on' : ''}`} style={wide ? { gridColumn: '1 / -1' } : undefined}>
+      <span className="r1"><span className="nm">{b.name}</span><span className="sh">{b.shape}</span></span>
+      {b.skip ? <span className="unet-skip">+ skip from {b.skip}</span> : wide ? <span className="unet-skip">global context · self-attention</span> : null}
+    </button>
+  );
+}
 
 function conv2d(src: Float64Array, w: number, h: number, kernel: number[][], bias = 0) {
   const k = kernel.length;
@@ -70,25 +80,30 @@ export default function ArchitectureSection() {
 
       <Section title="1 · The U-Net in one picture" tag="slides 51–52 — click a block">
         <Panel>
-          <svg className="viz" viewBox="0 0 590 120" style={{ background: 'var(--panel-2)', borderRadius: 10 }}>
-            {BLOCKS.map((b) => (
-              <g key={b.id} onClick={() => setActive(b.id)} style={{ cursor: 'pointer' }}>
-                <rect x={b.x} y={b.id === 'in' || b.id === 'out' ? 60 : b.x > 480 ? 100 : 30} width={76} height={30} rx={6}
-                  fill={active === b.id ? 'var(--violet-soft)' : 'var(--panel)'}
-                  stroke={active === b.id ? 'var(--violet)' : 'var(--line-strong)'} />
-                <text x={b.x + 38} y={(b.id === 'in' || b.id === 'out' ? 60 : b.x > 480 ? 100 : 30) + 19} textAnchor="middle" style={{ fill: 'var(--text)', fontSize: 8 }}>{b.name}</text>
-              </g>
-            ))}
-            {[['c1', 'd1'], ['d1', 'd2'], ['d2', 'd3'], ['d3', 'mid']].map(([a, b]) => {
-              const A = BLOCKS.find((x) => x.id === a)!, B = BLOCKS.find((x) => x.id === b)!;
-              return <line key={a} x1={A.x + 76} y1={45} x2={B.x} y2={45} stroke="var(--muted)" strokeWidth={1} opacity={0.6} />;
-            })}
-            {[['d1', 'u1'], ['d2', 'u2'], ['d3', 'u3']].map(([a, b]) => {
-              const A = BLOCKS.find((x) => x.id === a)!, B = BLOCKS.find((x) => x.id === b)!;
-              return <path key={a} d={`M${A.x + 38},62 C${A.x + 38},95 ${B.x + 38},60 ${B.x + 38},100`} fill="none" stroke="var(--cyan)" strokeWidth={1.2} strokeDasharray="3 3" />;
-            })}
-            <text x={8} y={115} style={{ fontSize: 8, fill: 'var(--cyan)' }}>dashed: skip connections (encoder → decoder at the same resolution)</text>
-          </svg>
+          <div className="unet">
+            <div className="unet-col">
+              <div className="unet-cap">encoder · down</div>
+              {['in', 'c1', 'd1', 'd2', 'd3'].map((id, i, arr) => (
+                <React.Fragment key={id}>
+                  <BlockBox id={id} active={active} onPick={setActive} blocks={BLOCKS} />
+                  {i < arr.length - 1 && <div className="unet-arrow">↓</div>}
+                </React.Fragment>
+              ))}
+            </div>
+            <div className="unet-col">
+              <div className="unet-cap">decoder · up</div>
+              {['out', 'u1', 'u2', 'u3'].map((id, i, arr) => (
+                <React.Fragment key={id}>
+                  <BlockBox id={id} active={active} onPick={setActive} blocks={BLOCKS} />
+                  {i < arr.length - 1 && <div className="unet-arrow">↑</div>}
+                </React.Fragment>
+              ))}
+            </div>
+            <BlockBox id="mid" active={active} onPick={setActive} blocks={BLOCKS} wide />
+          </div>
+          <div className="small muted" style={{ marginTop: 8 }}>
+            Read it as a U: down the left side, across the bottom, up the right side. The cyan badges are the skip connections: each one hands the encoder's features at that resolution straight across to the decoder, which is how fine detail survives the bottleneck.
+          </div>
           <div className="grid g2" style={{ marginTop: 10 }}>
             <div>
               <div className="row" style={{ gap: 8 }}><h3 style={{ margin: 0 }}>{block.name}</h3><span className="tag v">{block.shape}</span></div>
