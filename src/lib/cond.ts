@@ -220,7 +220,7 @@ export function getCondToy(): CondToy | null {
   return cache;
 }
 
-export async function ensureCondToy(onProgress?: (p: number) => void, totalSteps = 1500): Promise<CondToy> {
+export async function ensureCondToy(onProgress?: (p: number) => void, totalSteps = 3000): Promise<CondToy> {
   if (cache) return cache;
   if (training) return training;
   training = (async () => {
@@ -230,7 +230,7 @@ export async function ensureCondToy(onProgress?: (p: number) => void, totalSteps
     const chunk = 30;
     let loss = 0;
     for (let done = 0; done < totalSteps; done += chunk) {
-      loss = trainCond(model, { steps: chunk, batch: 16, lr: 4e-3, seed: 7, schedule: sched, data });
+      loss = trainCond(model, { steps: chunk, batch: 24, lr: 3e-3, seed: 7, schedule: sched, data });
       onProgress?.(Math.min(1, (done + chunk) / totalSteps));
       await new Promise((r) => setTimeout(r, 0));
     }

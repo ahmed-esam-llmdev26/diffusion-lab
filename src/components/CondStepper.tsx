@@ -323,10 +323,17 @@ export default function CondStepper() {
               </tbody>
             </table>
             <p className="stp-say">
-              Reading the table honestly: distance to the prototype falls as w rises, so the prompt is being followed more strongly; but saturation
-              climbs and diversity across seeds falls, so the samples get flatter and more alike. That is slide 79's "not monotonic quality" measured
-              on this model, with the caveat that a distance to a mean patch is a crude proxy for quality, not a classifier score.
+              Read the table as it is, not as slide 79 predicts. At w = 0 the class is not there at all: the sample is a blob, 0.262 away from the ring
+              prototype, and three seeds give three different blobs (diversity 0.221). From w = 2 the ring appears and the samples converge
+              (0.070 at w = 4). Then the distance to the prototype climbs again to 0.360 at w = 16, because the ring gets harder and darker than the
+              soft mean patch it is being compared with. Pixels pinned at the ends stay at zero throughout.
             </p>
+            <Note kind="honest">
+              So this toy reproduces the left half of slide 79, where the prompt starts to bite, and it does not reproduce the right half, where high
+              guidance burns the image: a 16×16 soft patch has no dynamic range to burn, and a distance to a mean patch is not a classifier score. The
+              honest statement is the one the numbers support: guidance changes what the sampler produces, and more of it is not automatically better.
+              Getting the over-saturation half needs a model with real pixel range and a real quality metric.
+            </Note>
             <Note kind="honest">
               These runs use 100 of the 200 timesteps (200 network calls) so the sweep finishes quickly. Numbers are this toy, this browser, this run;
               change the seed or the class and they move.
