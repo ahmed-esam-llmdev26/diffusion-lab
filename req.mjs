@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join } from 'node:path';
+const root='/home/sandbox/dl/dist/';
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ico':'image/x-icon','.woff2':'font/woff2','.woff':'font/woff','.ttf':'font/ttf'};
+const server=createServer(async(req,res)=>{let p=decodeURIComponent(req.url.split('?')[0]);if(p==='/')p='/index.html';try{const d=await readFile(join(root,p));res.writeHead(200,{'content-type':types[extname(p)]??'application/octet-stream'});res.end(d);}catch{res.writeHead(404);res.end('nf');}});
+await new Promise(r=>server.listen(8097,r));
+const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'shell',args:['--no-sandbox','--disable-dev-shm-usage']});
+const p=await b.newPage();
+p.on('response',r=>{ if(r.status()>=400) console.log('BAD',r.status(),r.url()); });
+p.on('requestfailed',r=>console.log('FAILED',r.url(),r.failure()?.errorText));
+await p.goto('http://localhost:8097/#/',{waitUntil:'networkidle0'});
+await new Promise(r=>setTimeout(r,1500));
+await b.close(); server.close();
